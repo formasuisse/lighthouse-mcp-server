@@ -4,9 +4,16 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "tsc && chmod 755 build/index.js"
+    "build": "tsc && chmod 755 build/index.js",
+    "prepare": "npm run build"
   },
-  "keywords": ["lighthouse", "pagespeed", "performance", "mcp", "server"],
+  "keywords": [
+    "lighthouse",
+    "pagespeed",
+    "performance",
+    "mcp",
+    "server"
+  ],
   "author": "",
   "license": "ISC",
   "description": "MCP server for Lighthouse reports from PageSpeed Insights API",
@@ -21,7 +28,6 @@
   "bin": {
     "lighthouse": "./build/index.js"
   },
-
   "files": [
     "build"
   ]
