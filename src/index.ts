@@ -2,9 +2,23 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { GoogleAuth } from "google-auth-library";
 
 const PAGESPEED_API_BASE = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const PAGESPEED_API_KEY = process.env.PAGESPEED_API_KEY || ""; // Ensure you set your API key in the environment or enter here.
+
+// Without an API key, call the API as the signed-in Google user: Application
+// Default Credentials (GOOGLE_APPLICATION_CREDENTIALS) granted the `openid`
+// scope, the only OAuth scope the PageSpeed API accepts. The credentials'
+// quota project is sent as x-goog-user-project, so the quota is the project's
+// own instead of the shared keyless one.
+const googleAuth = new GoogleAuth({ scopes: ["openid"] });
+
+async function authHeaders(): Promise<Record<string, string>> {
+  if (PAGESPEED_API_KEY) return {};
+  const client = await googleAuth.getClient();
+  return (await client.getRequestHeaders()) as Record<string, string>;
+}
 
 // Create server instance
 const server = new McpServer({
@@ -71,7 +85,7 @@ async function makePageSpeedRequest(
   apiKey: string = PAGESPEED_API_KEY,
   timeoutMs: number = 150000
 ): Promise<PageSpeedResponse | null> {
-  const apiUrl = `${PAGESPEED_API_BASE}?url=${encodeURIComponent(url)}&strategy=${strategy}&category=${category}&key=${apiKey}`;
+  const apiUrl = `${PAGESPEED_API_BASE}?url=${encodeURIComponent(url)}&strategy=${strategy}&category=${category}` + (apiKey ? `&key=${apiKey}` : "");
 
   try {
     // Create an AbortController with the specified timeout
@@ -79,7 +93,8 @@ async function makePageSpeedRequest(
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     const response = await fetch(apiUrl, {
-      signal: controller.signal
+      signal: controller.signal,
+      headers: await authHeaders()
     });
 
     // Clear the timeout to prevent memory leaks
